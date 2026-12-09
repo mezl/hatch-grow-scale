@@ -1,0 +1,37 @@
+# The BLE scale picker, with the scale connected -- which is the normal case
+# and used to be the confusing one: a connected peripheral stops advertising,
+# so the scan found nothing and the sheet said "no scales found - is it awake?"
+# about the scale whose weight was on the screen behind it.
+#
+# Opening it must now NOT scan (nothing moves, the link is not dropped), and
+# "Scan again" must still scan for whoever wants to swap units. The rescan
+# drops the scale link for a few seconds, which is why this runs last and why
+# the pad has to be empty.
+reset  4 5
+expect color 18 58 10 28 00A899 20
+
+tap    400 178                           # Scan for scales
+wait   800
+expect sheet
+shot   00_connected.png
+
+# No scan was asked for, so seven seconds later the sheet is exactly as it was.
+# This is the regression guard: a sheet that scans here goes to "is it awake?".
+wait   7000
+expect sheet
+expect unchanged
+
+# Scan again: deliberate, so it really does scan.
+tap    306 32
+wait   1200
+expect sheet
+expect changed
+shot   01_rescanning.png
+
+wait   9000
+expect sheet
+shot   02_rescan_done.png
+
+tap    422 32
+wait   800
+expect nosheet

@@ -1,0 +1,46 @@
+# Renaming a tare item, on the panel.
+#
+# The golden suite renders this sheet three ways and proves the dictionary
+# finds 尿布, but it cannot see the two things that only exist on glass: that
+# the four name buttons on More are reachable at all (they sit below the fold,
+# so getting to them is a scroll), and that a 40-key matrix at 48 x 50 px takes
+# a thumb press where the thumb aims. Both were the reasons the keyboard was
+# laid out in rows of ten in the first place.
+#
+# NOTHING COMMITS. The sheet's OK key writes the name to NVS, so this script
+# never goes near it -- it types one character and leaves by Close. The first
+# key is tapped at the one position that means something in BOTH keypads (q in
+# ABC, ㄅ in 注音), so the script does not have to know which language the
+# device is set to.
+reset  4 5
+tap    240 66                            # General
+wait   500
+expect nosheet
+shot   00_general.png
+
+# Momentum and elastic scrolling are off on this page, so a swipe moves it by
+# exactly the distance dragged: 120 px puts the names row at y=174, the same
+# place the simulator renders it at UI8_SCROLL=120.
+swipe  240 240 240 120 450
+wait   700
+shot   01_scrolled.png
+
+tap    65 174                            # the first item's name button
+wait   600
+expect sheet
+shot   02_rename.png
+
+# One key, top-left of the matrix. In ABC that types a letter into the field;
+# in 注音 it starts composing and fills the candidate strip. Either way the
+# screen must change -- a keypad that swallows the press is the failure this
+# catches.
+tap    30 135
+wait   500
+expect sheet
+expect changed
+shot   03_typed.png
+
+tap    422 32                            # Close -- NOT the OK key
+wait   800
+expect nosheet
+shot   04_closed.png

@@ -1,0 +1,36 @@
+{
+  "_comment": "Copy to config.json for STANDALONE use (python3 hatch_shim.py --config config.json). For the HA add-on you don't need this file — options come from the add-on UI. Never commit a config.json with a real ha_token.",
+  "listen_host": "0.0.0.0",
+  "listen_port": 8080,
+  "db_path": "hatch_shim.db",
+  "tz": "America/Los_Angeles",
+
+  "accept_any_login": true,
+  "accept_email": "you@example.com",
+  "accept_password": "changeme",
+
+  "member": {
+    "id": 900001,
+    "email": "you@example.com",
+    "firstName": "Parent",
+    "timezone": "America/Los_Angeles",
+    "defaultUnitOfMeasure": "KG",
+    "active": true
+  },
+  "baby": {
+    "id": 900002,
+    "name": "Baby",
+    "gender": "Unknown",
+    "birthDate": "2026-01-01",
+    "dueDate": "2026-01-01",
+    "birthWeight": 3200.0,
+    "birthLength": 50.0
+  },
+
+  "ha_url": "http://homeassistant.local:8123",
+  "ha_token": "PASTE_A_LONG_LIVED_HA_TOKEN_HERE",
+  "mirror_to_ha": true,
+  "poll_ha_weight": true,
+  "ha_weight_entity": "sensor.hatch_grow_scale_recorded_weight",
+  "ha_poll_seconds": 30
+}

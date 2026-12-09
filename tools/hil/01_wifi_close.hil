@@ -1,0 +1,36 @@
+# THE regression. Two separate faults made "I pressed Close and nothing
+# happened" on this screen:
+#
+#   1. the live weight in the top bar kept redrawing BEHIND the sheet, and
+#      every frame cost a full-panel push -- the device logged lv=186419us
+#      n=6, so the touchscreen was read six times a second;
+#   2. LVGL hands the next press to whatever is still coasting, so a tap
+#      landing during scroll momentum stops the fling instead of clicking.
+#
+# Both are fixed. This asserts Close works on the FIRST tap, including right
+# after a scroll, which is exactly when a real person taps it.
+reset  4 5
+expect color 18 58 10 28 00A899 20       # on Setup, so the first row is Wi-Fi
+shot   00_setup.png
+
+tap    400 124
+expect sheet
+shot   01_opened.png
+# No "did it change" check across the scan: a capture takes a couple of
+# seconds on this link, so by the time the first one is saved the rescan has
+# usually already landed and the two frames are identical. What matters is
+# that rows are THERE, which the probe below reads off the first card.
+wait   6000
+expect rows 3                            # the scan really listed networks
+shot   02_found.png
+
+swipe  240 240 240 120 450               # rows only react to a click, so safe
+wait   700
+expect sheet
+expect changed
+shot   03_scrolled.png
+
+tap    422 32                            # Close, ONE tap, straight after a scroll
+wait   800
+expect nosheet
+shot   04_closed.png

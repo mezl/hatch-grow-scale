@@ -1,0 +1,27 @@
+# Reopening the picker must paint the previous scan at once and refresh under
+# it. Before the cache the sheet came up empty with "scanning..." every single
+# time, including two seconds after you had last looked at it.
+#
+# The probe is the first list row: a card is white, an empty body is CLR_BG
+# (#e6edeb). Twenty-five counts apart per channel, so the tolerance is tight.
+reset  4 5
+expect color 18 58 10 28 00A899 20
+
+tap    400 124
+wait   6000                              # first open: scan from cold
+expect sheet
+shot   00_first_open.png
+
+tap    422 32
+wait   800
+expect nosheet
+
+tap    400 124                           # straight back in
+wait   400                               # ...far too soon for a fresh scan
+expect sheet
+expect rows 3                            # rows are ALREADY there
+shot   01_reopened_from_cache.png
+
+tap    422 32
+wait   800
+expect nosheet

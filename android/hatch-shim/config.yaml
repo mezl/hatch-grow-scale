@@ -1,0 +1,46 @@
+# Home Assistant add-on manifest for hatch-shim. Copy this whole folder to
+# /addons/hatch-shim on the HA host (Samba/SSH add-on), then Settings -> Add-ons ->
+# Local add-ons -> Hatch Shim -> Install. It reaches HA via the Supervisor proxy
+# (homeassistant_api), so no token is needed.
+name: Hatch Shim (local Hatch cloud)
+version: "1.0.0"
+slug: hatch_shim
+description: Local offline replacement for the Hatch Baby cloud, backed by Home Assistant
+url: https://github.com/mezl/ha-hatch-grow-scale/tree/esp-app/android/hatch-shim
+arch:
+  - aarch64
+  - amd64
+  - armv7
+  - armhf
+  - i386
+init: false
+startup: application
+boot: auto
+hassio_api: true
+homeassistant_api: true       # -> reach HA at http://supervisor/core with $SUPERVISOR_TOKEN
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: hatch-shim API — point the patched APK's api_url here (http://<HA-IP>:8080)
+options:
+  tz: America/Los_Angeles
+  accept_any_login: true
+  parent_name: Parent
+  member_id: 900001       # your account id; any number works with accept_any_login
+  baby_name: Baby
+  baby_id: 900002         # your baby id
+  baby_birthdate: "2026-01-01"
+  mirror_to_ha: true
+  poll_ha_weight: true
+  ha_weight_entity: sensor.hatch_grow_scale_recorded_weight
+schema:
+  tz: str
+  accept_any_login: bool
+  parent_name: str
+  member_id: int
+  baby_name: str
+  baby_id: int
+  baby_birthdate: str
+  mirror_to_ha: bool
+  poll_ha_weight: bool
+  ha_weight_entity: str

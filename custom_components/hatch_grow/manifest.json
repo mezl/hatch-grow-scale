@@ -1,0 +1,11 @@
+{
+  "domain": "hatch_grow",
+  "name": "Hatch Grow (Baby Scale)",
+  "codeowners": ["@mezl"],
+  "config_flow": true,
+  "documentation": "https://github.com/mezl/ha-hatch-grow-scale",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mezl/ha-hatch-grow-scale/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

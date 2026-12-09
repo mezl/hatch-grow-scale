@@ -1,0 +1,29 @@
+# The keyboard, reached the only way a test safely can.
+#
+# It is NOT reached by tapping a Wi-Fi row: an OPEN network saves and reboots
+# on the tap, with no keyboard and no confirmation, and which row is open
+# changes between scans. The broker form's fields raise the same keyboard and
+# commit nothing until Save, which this script never touches.
+reset  4 5
+expect color 18 58 10 28 00A899 20
+
+tap    400 232                           # Change broker
+wait   700
+expect sheet
+shot   00_broker_form.png
+
+tap    240 103                           # the Host row -- measured, not derived:
+wait   700                               # the 6 px gap between rows is a miss
+expect sheet
+expect changed
+shot   01_keyboard.png
+
+tap    422 32                            # the header Close on a keyboard is Cancel
+wait   700
+expect sheet                             # ...back on the form, not out of it
+expect changed
+shot   02_back_on_form.png
+
+tap    422 32
+wait   800
+expect nosheet

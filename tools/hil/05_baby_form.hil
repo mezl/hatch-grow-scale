@@ -1,0 +1,26 @@
+# The baby form opens and closes. It is the one sheet whose Save does not
+# reboot -- it writes NVS and recomputes the plausibility band in place -- but
+# this still never taps it: the birth weight and date on that form are real,
+# and a test has no business rewriting them.
+#
+# It is the fourth setup row, below the fold, so it needs a scroll to reach.
+reset  4 5
+expect color 18 58 10 28 00A899 20
+
+# Over-drag on purpose: the page's scroll range is about 94 px and elastic
+# overscroll is off, so a 140 px drag pins it at the bottom and the row
+# positions below are then fixed. Measured there, not derived: Baby's Edit
+# button sits at y=197 once the page is pinned, 35 px from where the
+# unscrolled arithmetic would put it.
+swipe  120 250 120 110 500
+wait   700
+shot   00_scrolled_to_baby.png
+
+tap    400 197
+wait   700
+expect sheet
+shot   01_baby_form.png
+
+tap    422 32
+wait   800
+expect nosheet

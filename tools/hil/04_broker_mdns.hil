@@ -1,0 +1,25 @@
+# "Find on network" browses _mqtt._tcp. Whether anything answers is a property
+# of the network, not of this firmware -- plenty of Mosquitto installs never
+# advertise -- so this does not assert that a broker was found. It asserts the
+# query runs, the sheet survives it, and Close still works afterwards. The
+# capture is there to be read: it says either "found <addr>" or "nothing
+# advertising _mqtt._tcp".
+#
+# The query blocks for about three seconds inside loop(). If the sheet were
+# going to freeze or the watchdog fire, it would be here.
+reset  4 5
+expect color 18 58 10 28 00A899 20
+
+tap    400 232
+wait   700
+expect sheet
+shot   00_before.png
+
+tap    281 32                            # Find on network (170 px button)
+wait   6000
+expect sheet
+shot   01_after_query.png
+
+tap    422 32                            # leave WITHOUT saving
+wait   800
+expect nosheet

@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.DS_Store
+# never commit creds or API dumps
+secrets.yaml
+.env
+hatch_dump.json
+hatch_fetch_dump.json
+*.local
+firmware/include/secrets.h
+secrets.h
+
+# PlatformIO build output
+firmware/.pio/
+.pio/
+
+# LVGL sim rendered output
+firmware/sim/out/
+
+# Android patch build output (89MB APK) + shim runtime state
+android/build/
+android/hatch-shim/config.json
+android/hatch-shim/*.db

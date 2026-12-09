@@ -1,0 +1,45 @@
+# The Growth tab's four ranges.
+#
+# Live is the pad; Days, Weeks and Months are the recorded weigh-in log read
+# back through daykey.h, which parses each row's stored date STRING -- there is
+# no epoch in a record. The simulator pins all four against synthetic data it
+# generated itself with the same strftime format, which is exactly the shape of
+# test that passes while the real keys fail to parse. Only the panel has the
+# real log on it, so only the panel can show that Days is not empty.
+#
+# The pills are 112 px wide starting at x=6 with 6 px gaps, 44 tall under the
+# 36 px top bar plus 6 of padding: centres at y=64, x=62 / 180 / 298 / 416.
+# `tab I N` is a ZERO-based index into N visible tabs. This device shows five
+# -- Scale, Growth, Weights, Tare, More -- so Growth is 1 of 5. The count comes
+# from the tab-visibility checkboxes on More; change those and change this.
+#
+# The range is persisted in NVS, so the tab opens on whatever was last looked
+# at -- NOT on Live. This script therefore selects Live itself rather than
+# assuming it: before that was done, the first capture was called
+# 00_growth_live.png and was a picture of Months.
+reset
+tab    1 5                               # Growth
+wait   700
+tap    62 64                             # Live, whatever NVS had stored
+wait   900
+shot   00_growth_live.png
+
+tap    180 64                            # Days
+wait   900
+expect changed
+shot   01_growth_days.png
+
+tap    298 64                            # Weeks
+wait   900
+expect changed
+shot   02_growth_weeks.png
+
+tap    416 64                            # Months
+wait   900
+expect changed
+shot   03_growth_months.png
+
+tap    62 64                             # and back to Live
+wait   900
+expect changed
+expect nosheet

@@ -1,0 +1,34 @@
+# The More tab's two sub-pages and the control that switches them.
+#
+# The colour probes sample the LEFT EDGE of each pill, not the whole pill: the
+# white label inside drags the mean from #00a899 to #2bb6aa and no sensible
+# tolerance separates that from unselected.
+#
+# The Setup page is scrolled, the General page is NOT. General carries two
+# sliders and five checkboxes; a drag that starts on a slider is a slider drag,
+# not a scroll. A run of this script once moved the screen brightness to 14%
+# that way. Setup is four inert rows -- only the 150 px buttons react, and only
+# to a click -- so dragging over the captions at x=120 is safe.
+reset  4 5
+expect nosheet
+expect color 18 58 10 28 00A899 20
+expect color 176 58 10 28 FFFFFF 20
+shot   00_setup.png
+
+swipe  120 240 120 150 500               # the fourth row is below the fold
+wait   700
+expect changed
+shot   01_setup_scrolled.png
+
+tap    246 72                            # General
+wait   600
+expect color 18 58 10 28 FFFFFF 20
+expect color 176 58 10 28 00A899 20
+expect changed
+shot   02_general.png
+
+tap    85 72                             # and back
+wait   600
+expect color 18 58 10 28 00A899 20
+expect color 176 58 10 28 FFFFFF 20
+expect nosheet
