@@ -148,6 +148,13 @@ pins the screen and Wi-Fi up for the duration, so the dance is automatic.
 
 ---
 
+## Hardware
+
+Parts list, and a printable stand for the touchscreen (one STL, oriented for
+printing): [`hardware/`](hardware/README.md).
+
+![The display stand, front and back](hardware/enclosure/enclosure.png)
+
 ## Status
 - [x] Cloud integration: auth + fetch + `sensor.<baby>_weight` (kg).
 - [x] ESP32: BLE read, 2-point calibration, app-style landscape **touch** UI.

@@ -181,6 +181,21 @@ export HATCH_OTA_PASS='<和 secrets.h 裡 OTA_PASSWORD 相同的值>'
 
 ---
 
+## 硬體與材料清單
+
+| 零件 | 數量 | 說明 |
+|---|---|---|
+| **Hatch Baby Grow** 智慧尿布台＋體重秤（HBG1600） | 1 | 體重秤本身，不需改裝，韌體直接用藍牙讀荷重元 |
+| **Guition JC3248W535** 3.5 吋螢幕板 | 1 | ESP32-S3（16 MB 快閃記憶體、8 MB PSRAM）、320×480 觸控螢幕；唯一要買的電子零件 |
+| USB-C 線 | 1 | 第一次燒錄要能傳資料；之後只供電，更新都走 Wi-Fi |
+| 5 V USB 電源 | 1 | 板子一直接 USB 電源 |
+| 3D 列印支架 [`display-stand.stl`](hardware/enclosure/display-stand.stl) | 1 | 讓螢幕以 45° 斜放，不需要螺絲 |
+
+STL 已經擺好列印方向，尺寸、用料和列印注意事項（英文）見
+[`hardware/README.md`](hardware/README.md)。
+
+![支架的正面與背面](hardware/enclosure/enclosure.png)
+
 ## 進度
 
 - [x] 雲端整合：認證、抓資料、`sensor.<baby>_weight`（kg）。
