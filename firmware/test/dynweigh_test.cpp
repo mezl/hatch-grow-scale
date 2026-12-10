@@ -1,35 +1,15 @@
 // Regression suite for the motion-tolerant weight estimator (src/dynweigh.cpp).
 //
 // The load cell is simulated from first principles rather than from a recording,
-// so the true weight is known exactly and the error can be asserted:
-//
-//     F(t) = W * (1 + a(t)/g)        a(t) = d2/dt2 of the baby's CoM height
-//
-// Each kick/squirm is a smooth displacement bump  x(t) = A*exp(-((t-t0)/w)^2),
-// so its acceleration  x'' = A*(4u^2-2)/w^2 * exp(-u^2)  integrates to zero over
-// the bump — exactly the property the estimator leans on, and exactly what makes
-// the old "hold still for 1.2 s" rule hopeless (the force never stops moving).
+// so the true weight is known exactly and the error can be asserted. The physics
+// lives in babysim.h, shared with the sweep and the documentation figures.
 //
 // Build + run:  firmware/test/run.sh
 #include "../src/dynweigh.h"
-#include <math.h>
+#include "babysim.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <vector>
-
-// ---- deterministic RNG (same numbers on every machine) -------------------
-static uint32_t g_seed = 1;
-static void srnd(uint32_t s) { g_seed = s ? s : 1; }
-static double urnd() { g_seed = g_seed * 1664525u + 1013904223u; return (g_seed >> 8) / 16777216.0; }
-static double nrnd() {                                  // Box-Muller
-  double u1 = urnd() + 1e-12, u2 = urnd();
-  return sqrt(-2.0 * log(u1)) * cos(2 * M_PI * u2);
-}
-
-static const double G0 = 9.81;
-
-struct Bump { double t0, w, A; };                        // CoM displacement bump, metres
 
 // One synthetic weigh-in.
 struct Scene {
@@ -57,26 +37,26 @@ struct Outcome {
   int    instant;           // what the OLD code would have recorded
   bool   old_stable_ever;   // did the old +/-3 g / 1.2 s rule ever fire?
   double t_first_ready;     // when the estimator first said "ready", -1 = never
+  // "ready" is a claim about the pad NOW. The longest it went on claiming it
+  // with the estimate more than 20 g off the true load, counted from the last
+  // genuine load change (0 = never wrong; 1e9 = wrong with no change to blame).
+  double wrong_ready_lag;
 };
+
+// How long after a real load change "ready" may still describe the old load.
+// A step the size of the kicks cannot be told from a kick instantly; past this,
+// a wrong "settled" is a bug. (Before the tail check it reached 5 s.)
+static const double READY_LAG_MAX_S = 1.0;
 
 static Outcome run(const Scene &s, uint32_t seed, int bandLo = 0, int bandHi = 0) {
   srnd(seed);
-  // Pre-roll the kick schedule so the signal is reproducible.
-  std::vector<Bump> bumps;
-  for (double t = 0; t < s.dur_s; t += 0.05) {
-    if (urnd() < s.kick_hz * 0.05) {
-      Bump b;
-      b.t0 = t;
-      b.w  = s.kick_w * (0.5 + urnd());
-      b.A  = s.kick_A * (0.4 + 1.2 * urnd()) * (urnd() < 0.5 ? -1 : 1);
-      bumps.push_back(b);
-    }
-  }
+  const std::vector<Bump> bumps = make_bumps(s.dur_s, s.kick_hz, s.kick_A, s.kick_w);
 
   DynWeigh dw;
   dw.setBand(bandLo, bandHi);
   Outcome o; memset(&o, 0, sizeof(o));
   o.t_first_ready = -1;
+  const double steps[4] = {s.onset_s, s.off_s, s.hand_g ? s.hand_from : 0, s.hand_g ? s.hand_to : 0};
 
   // the old firmware's stability rule, replicated for comparison
   int    oldRef = 0; bool oldSeen = false; double oldSince = 0; bool oldStable = false;
@@ -88,13 +68,7 @@ static Outcome run(const Scene &s, uint32_t seed, int bandLo = 0, int bandHi = 0
     if (t < s.onset_s) {
       load = 0;                                          // empty pad
     } else {
-      double a = 0;
-      for (size_t i = 0; i < bumps.size(); i++) {
-        double u = (t - bumps[i].t0) / bumps[i].w;
-        if (fabs(u) > 4) continue;                       // bump is over
-        a += bumps[i].A * (4 * u * u - 2) / (bumps[i].w * bumps[i].w) * exp(-u * u);
-      }
-      load = s.W * (1.0 + a / G0);
+      load = s.W * (1.0 + accel_at(bumps, t) / G0);
     }
     if (s.off_s && t >= s.off_s) load = 0;                 // lifted off the pad
     if (s.hand_g && t >= s.hand_from && t < s.hand_to) load += s.hand_g;
@@ -109,6 +83,16 @@ static Outcome run(const Scene &s, uint32_t seed, int bandLo = 0, int bandHi = 0
 
     const DwResult &r = dw.result();
     if (r.ready && o.t_first_ready < 0 && t > s.onset_s) o.t_first_ready = t;
+    if (r.ready) {
+      double truth = (t < s.onset_s || (s.off_s && t >= s.off_s)) ? 0 : s.W;
+      if (s.hand_g && t >= s.hand_from && t < s.hand_to) truth += s.hand_g;
+      truth += s.drift_g_per_s * t;                      // creep really is on the cell
+      if (fabs(r.grams - truth) > 20) {
+        double since = 1e9;
+        for (double st : steps) if (st > 0 && t >= st && t - st < since) since = t - st;
+        if (since > o.wrong_ready_lag) o.wrong_ready_lag = since;
+      }
+    }
   }
 
   const DwResult &r = dw.result();
@@ -135,6 +119,9 @@ int main() {
     // over the window, so a drift D shows up as roughly D*T/2 of lag. 1 g/s is
     // about the worst a warmed-up cell does between tares.
     {"load-cell creep (1 g/s)",  3400, 20,  20,  3.0,  1.0,  1.0,  0.010, 0.22, 0, 0,     0,    0,   0,  25},
+    // A step as big as the kicks themselves, both ways: "ready" must let go of
+    // the old load within READY_LAG_MAX_S, and the final answer is the baby.
+    {"hand lifted mid-fit",      3200, 26,  20,  3.0,  0.5,  4.0,  0.035, 0.15, 0, 0,   900,    4,  14,  40},
   };
   const int N = (int)(sizeof(scenes) / sizeof(scenes[0]));
   const int SEEDS = 12;                                  // average over independent babies
@@ -161,6 +148,10 @@ int main() {
       }
       if (err > 3 * o.conf + 10) {
         printf("  !! %s seed %d: err %.0f g vs claimed conf %d g\n", s.name, k, err, o.conf); failures++;
+      }
+      if (o.wrong_ready_lag > READY_LAG_MAX_S) {
+        printf("  !! %s seed %d: said ready on a wrong weight %.2f s after the load changed\n",
+               s.name, k, o.wrong_ready_lag); failures++;
       }
       if (abs(o.instant - (int)s.W) > abs(worstInstant)) worstInstant = o.instant - (int)s.W;
       if (o.ready) { readyCount++; }

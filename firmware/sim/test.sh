@@ -73,6 +73,17 @@ echo "== cloudq unit test =="
 cc -Wall -Wextra -I"$HERE/../src" -o "$TMP/test_cloudq" "$HERE/test_cloudq.c"
 "$TMP/test_cloudq" || exit 1
 
+# The weighing estimator and the plausibility band (firmware/test/): what the
+# scale records. It asserts, among other things, that "settled" never describes
+# a load that changed more than a second ago -- a promise the UI makes to the
+# person pressing Record, and one that was broken for five seconds at a time
+# until it was tested per moment rather than per run.
+echo "== weighing estimator + plausibility band =="
+if ! WEIGH_OUT="$(bash "$HERE/../test/run.sh" 2>&1)"; then
+  printf '%s\n' "$WEIGH_OUT"; exit 1
+fi
+printf '%s\n' "$WEIGH_OUT" | tail -1
+
 # The public-export tooling only exists in the development repo (it is held back
 # from the public snapshot), so in a public clone this is skipped, not failed.
 EXPORT_TEST="$HERE/../../tools/test_export_public.sh"

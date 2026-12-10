@@ -56,7 +56,7 @@ void DynWeigh::push(uint32_t t_ms, int grams) {
 // most recent data gap or genuine step in load. Kicks must NOT cut the window
 // (their impulse is what averages out), so a step only counts when the new level
 // is still there DW_STEP_HOLD_MS later.
-int DynWeigh::segmentStart(uint32_t now) const {
+int DynWeigh::segmentStart(uint32_t now, double *thrOut, uint32_t *holdMsOut) const {
   int start = 0;
   for (int i = n_ - 1; i > 0; i--) {                      // newest gap wins
     if (buf_[at(i)].t - buf_[at(i - 1)].t > DW_GAP_MS) { start = i; break; }
@@ -72,6 +72,8 @@ int DynWeigh::segmentStart(uint32_t now) const {
   int NB = (int)(subMs_ / 2 / DW_BUCKET_MS);
   if (NB < 4) NB = 4;
   const int HOLDB = NB;
+  *thrOut = DW_STEP_G;
+  *holdMsOut = (uint32_t)HOLDB * DW_BUCKET_MS;
   const int MAXB = DW_WIN_MAX_MS / DW_BUCKET_MS + 4;
   // These scratch arrays are ~2.5 KB together. On the stack they would eat a
   // third of the Arduino loop task's 8 KB — which this runs on, alongside LVGL
@@ -111,6 +113,7 @@ int DynWeigh::segmentStart(uint32_t now) const {
     double wobble = median_of(diffs, nd);                 // typical block-to-block swing
     if (5.0 * wobble > thr) thr = 5.0 * wobble;
   }
+  *thrOut = thr;
 
   int cut = -1;                                           // bucket index of the newest boundary
   for (int k = nb - HOLDB; k >= NB; k--) {                // newest step first
@@ -170,7 +173,8 @@ void DynWeigh::evaluate(uint32_t now) {
   DwResult r; memset(&r, 0, sizeof(r));
   if (n_ < 8) { r_ = r; return; }
 
-  const int seg = segmentStart(now);
+  double stepThr; uint32_t holdMs;
+  const int seg = segmentStart(now, &stepThr, &holdMs);
   const uint32_t segT0 = buf_[at(seg)].t;
   const uint32_t span  = now - segT0;
   const int segN = n_ - seg;
@@ -240,6 +244,30 @@ void DynWeigh::evaluate(uint32_t now) {
   double guard = 3.0 * conf; if (guard < 15.0) guard = 15.0;
   const double est = (nm >= 3 && fabs(full - med) <= guard) ? full : med;
 
+  // --- has the load changed in the tail the step detector cannot see yet? ---
+  // A new level is only confirmed as a step once it has held for holdMs, and
+  // both candidates above are Hann-tapered, so they weight the newest samples
+  // toward zero. Between the two, for up to ~2 s after a load change under an
+  // active baby, the estimate is still the OLD level, the sub-windows agree
+  // with each other, and conf reads 1 g. (Found by plotting a hand lifted off
+  // the pad: "settled, 4098 g +/-1 g" with 3400 g on it, in 99 of 100 runs.)
+  // So hold the claim back on the detector's own test, applied early: a flat
+  // mean of that unconfirmed tail more than half a step away from the estimate.
+  // A fresh step is diluted in a long tail, so try shorter ones too; a mean over
+  // L ms is noisier by ~sqrt(holdMs/L), and the bar rises with it. Not below
+  // 1 s: kicks are correlated over ~0.5 s, so shorter means are noisier than
+  // sqrt predicts and trip on the kicks themselves. Measured (firmware/test,
+  // 200 babies): a wrong "settled" now lasts at most 1.0 s after a load change,
+  // was 5.0 s; the share of time a full kicking fit reads settled goes from
+  // 90.6% to 86.1%; calmer babies are unaffected.
+  bool tailMoved = false;
+  for (uint32_t L = holdMs; !tailMoved && L >= 1000; L /= 2) {
+    const uint32_t from = now > L ? now - L : 0;
+    double s = 0; int c = 0;
+    for (int i = n_ - 1; i >= seg && buf_[at(i)].t >= from; i--) { s += buf_[at(i)].g; c++; }
+    if (c >= 3) tailMoved = fabs(s / c - est) > stepThr / 2.0 * sqrt((double)holdMs / L);
+  }
+
   // --- how hard the baby is working, as RMS about the estimate ---
   double ss = 0; int c = 0;
   for (int i = seg; i < n_; i++) { double d = buf_[at(i)].g - est; ss += d * d; c++; }
@@ -257,7 +285,7 @@ void DynWeigh::evaluate(uint32_t now) {
   r.plausible = (r.reason == DW_OK);
   // A steady forearm is self-consistent, so conf alone would happily call it
   // settled. It is only a usable baby weight if it is also a possible one.
-  r.ready     = nm >= DW_MIN_SUBS && conf <= DW_TOL_G && r.plausible;
+  r.ready     = nm >= DW_MIN_SUBS && conf <= DW_TOL_G && r.plausible && !tailMoved;
   r_ = r;
 
   // Adapt for the next round: a busy baby needs longer windows, a still one

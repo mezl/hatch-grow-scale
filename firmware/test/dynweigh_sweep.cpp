@@ -1,6 +1,6 @@
 // "Does holding the baby on the scale for longer actually help?"
 //
-// Same physics simulator as dynweigh_test.cpp, but instead of one answer at the
+// Same physics simulator as dynweigh_test.cpp (babysim.h), but instead of one answer at the
 // end it samples the estimate every second and reports how the error decays with
 // time on the pad. Theory says the tapered mean's residual falls as 1/T^2 until
 // it hits the configured window cap, after which the buffer just slides and
@@ -8,21 +8,10 @@
 //
 //   firmware/test/sweep.sh
 #include "../src/dynweigh.h"
-#include <math.h>
+#include "babysim.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <vector>
-
-static uint32_t g_seed = 1;
-static void srnd(uint32_t s) { g_seed = s ? s : 1; }
-static double urnd() { g_seed = g_seed * 1664525u + 1013904223u; return (g_seed >> 8) / 16777216.0; }
-static double nrnd() {
-  double u1 = urnd() + 1e-12, u2 = urnd();
-  return sqrt(-2.0 * log(u1)) * cos(2 * M_PI * u2);
-}
-static const double G0 = 9.81;
-struct Bump { double t0, w, A; };
 
 struct Scene { const char *name; double W, rate_hz, noise_g, kick_hz, kick_A, kick_w; };
 
@@ -30,24 +19,12 @@ struct Scene { const char *name; double W, rate_hz, noise_g, kick_hz, kick_A, ki
 static void run(const Scene &s, uint32_t seed, double dur_s, double *err2, double *conf, int *nready,
                 double *winsum, int *ninvalid, int nbin) {
   srnd(seed);
-  std::vector<Bump> bumps;
-  for (double t = 0; t < dur_s; t += 0.05)
-    if (urnd() < s.kick_hz * 0.05) {
-      Bump b; b.t0 = t; b.w = s.kick_w * (0.5 + urnd());
-      b.A = s.kick_A * (0.4 + 1.2 * urnd()) * (urnd() < 0.5 ? -1 : 1);
-      bumps.push_back(b);
-    }
+  const std::vector<Bump> bumps = make_bumps(dur_s, s.kick_hz, s.kick_A, s.kick_w);
   DynWeigh dw;
   const double dt = 1.0 / s.rate_hz;
   int bin = 0;
   for (double t = 0; t < dur_s; t += dt) {
-    double a = 0;
-    for (size_t i = 0; i < bumps.size(); i++) {
-      double u = (t - bumps[i].t0) / bumps[i].w;
-      if (fabs(u) > 4) continue;
-      a += bumps[i].A * (4 * u * u - 2) / (bumps[i].w * bumps[i].w) * exp(-u * u);
-    }
-    double load = s.W * (1.0 + a / G0) + s.noise_g * nrnd();
+    double load = s.W * (1.0 + accel_at(bumps, t) / G0) + s.noise_g * nrnd();
     dw.push((uint32_t)lround(t * 1000.0), (int)lround(load));
     while (bin < nbin && t >= bin + 1.0) {            // checkpoint at 1 s, 2 s, ...
       const DwResult &r = dw.result();

@@ -137,7 +137,10 @@ class DynWeigh {
   struct Sample { uint32_t t; int32_t g; };
 
   void evaluate(uint32_t now);
-  int  segmentStart(uint32_t now) const;      // index of the first sample after the newest step/gap
+  // Index of the first sample after the newest step/gap. Also reports the step
+  // threshold it judged by and how long a new level must hold before it can be
+  // confirmed -- the newest holdMs of data is a tail it cannot vouch for yet.
+  int  segmentStart(uint32_t now, double *thr, uint32_t *holdMs) const;
   bool taperedMean(int from, uint32_t t0, uint32_t len, double *out) const;
   int  at(int i) const { return (head_ + i) % DW_CAP; }
   int  classify(double g) const;              // DW_EMPTY / DW_TOO_LIGHT / DW_OK / DW_TOO_HEAVY
