@@ -90,12 +90,13 @@ bash "$HERE/render.sh" "$TMP" >/dev/null
 for t in "${TABS[@]}"; do
   [ -s "$TMP/$t.png" ] || { echo "FAIL: simulator produced no $t.png"; exit 1; }
 done
-# The Scale tab has two layouts, both selectable on More. Render the second one
-# as well, as "scale_rail", so neither can regress unnoticed.
-UI8_LAYOUT=rail bash "$HERE/render.sh" "$TMP/rail" >/dev/null
-[ -s "$TMP/rail/scale.png" ] || { echo "FAIL: simulator produced no rail scale.png"; exit 1; }
-cp "$TMP/rail/scale.png" "$TMP/scale_rail.png"
-TABS+=(scale_rail)
+# The Scale tab has two layouts, both selectable on More; "scale" is Rail, the
+# default. Render Checklist as well, as "scale_checklist", so neither can regress
+# unnoticed.
+UI8_LAYOUT=checklist bash "$HERE/render.sh" "$TMP/checklist" >/dev/null
+[ -s "$TMP/checklist/scale.png" ] || { echo "FAIL: simulator produced no checklist scale.png"; exit 1; }
+cp "$TMP/checklist/scale.png" "$TMP/scale_checklist.png"
+TABS+=(scale_checklist)
 # The toast is the one widget that carries translated text, and no tab snapshot
 # shows it (it is hidden unless something raises it). It shipped hardcoded to
 # Montserrat and drew every Chinese message as a bar of tofu boxes across the
@@ -140,6 +141,11 @@ UI8_REBUILD=bare bash "$HERE/render.sh" "$TMP/rebuilt" >/dev/null
 [ -s "$TMP/rebuilt/scale.png" ] || { echo "FAIL: simulator produced no rebuilt scale.png"; exit 1; }
 cp "$TMP/rebuilt/scale.png" "$TMP/scale_rebuilt.png"
 TABS+=(scale_rebuilt)
+# Each layout has its own build-time defaults; pin Checklist's as well.
+UI8_LAYOUT=checklist UI8_REBUILD=bare bash "$HERE/render.sh" "$TMP/rebuilt_cl" >/dev/null
+[ -s "$TMP/rebuilt_cl/scale.png" ] || { echo "FAIL: simulator produced no rebuilt checklist scale.png"; exit 1; }
+cp "$TMP/rebuilt_cl/scale.png" "$TMP/scale_checklist_rebuilt.png"
+TABS+=(scale_checklist_rebuilt)
 
 # The scale picker. A brand-new device cannot weigh anything until someone has
 # chosen a scale on this sheet, so it is the one screen every owner must get

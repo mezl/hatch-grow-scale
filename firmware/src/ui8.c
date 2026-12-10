@@ -85,7 +85,7 @@ static lv_obj_t *g_wfwBtnLbl, *g_wfwInfo, *g_wfwCancel;
 static lv_obj_t *g_tareBtn, *g_tareLbl, *g_tareBar, *g_wfwBtn, *g_liveCap;
 static lv_obj_t *g_chipTick[UI8_NTARE];   // Checklist only; NULL in Rail
 static lv_obj_t *g_layoutSeg;
-static int s_layout = UI8_LAYOUT_CHECKLIST;
+static int s_layout = UI8_LAYOUT_RAIL;       // the device's default too (app8.cpp)
 // The two layouts give Weigh-Feed-Weigh different widths, and Cancel takes its
 // space out of that button, so the numbers cannot be compile-time constants.
 static int s_wfwW = 160, s_wfwWRun = 104;
@@ -620,20 +620,23 @@ static void build_scale_rail(lv_obj_t *t) {
   lv_label_set_text(g_stable, LV_SYMBOL_MINUS " ");
   g_recWeight = flabel(c, 14, 32, CW - 28, 52, CLR_INK, &lv_font_montserrat_48, LV_TEXT_ALIGN_LEFT);
   lv_label_set_text(g_recWeight, "-- g");
-  g_status    = flabel(c, 15, 92, CW - 22, 18, CLR_MUTED, fsmall(), LV_TEXT_ALIGN_LEFT);
+  g_status    = flabel(c, 15, 88, CW - 22, 18, CLR_MUTED, fsmall(), LV_TEXT_ALIGN_LEFT);
   lv_label_set_text(g_status, T(ST_CONNECTING));
-  g_wfwInfo   = flabel(c, 15, 92, CW - 22, 18, CLR_AMBER, fsmall(), LV_TEXT_ALIGN_LEFT);
+  g_wfwInfo   = flabel(c, 15, 88, CW - 22, 18, CLR_AMBER, fsmall(), LV_TEXT_ALIGN_LEFT);
   lv_obj_add_flag(g_wfwInfo, LV_OBJ_FLAG_HIDDEN);
+  // The live row sits wholly BELOW the rule: Tare used to start at y 116, so the
+  // rule at 120 ran through its top edge. Row = TOUCH_MIN, 8 px off the card foot.
+  const int ROW_Y = TOP_H - 8 - TOUCH_MIN;     // 122..166
   lv_obj_t *hr = lv_obj_create(c); lv_obj_remove_style_all(hr);
-  lv_obj_set_pos(hr, 16, 120); lv_obj_set_size(hr, CW - 32, 1);
+  lv_obj_set_pos(hr, 16, ROW_Y - 8); lv_obj_set_size(hr, CW - 32, 1);
   lv_obj_set_style_bg_color(hr, lv_color_hex(CLR_LINE), 0);
   lv_obj_set_style_bg_opa(hr, LV_OPA_COVER, 0);
   lv_obj_t *tb = tare_button(c, 112, TOUCH_MIN, CLR_MUTED, CLR_LINE);
-  lv_obj_set_pos(tb, 14, TOP_H - 14 - TOUCH_MIN);
-  g_weight  = flabel(c, CW - 14 - 110, TOP_H - 14 - 31, 110, 22, CLR_MUTED,
+  lv_obj_set_pos(tb, 14, ROW_Y);
+  g_weight  = flabel(c, CW - 14 - 110, ROW_Y + 13, 110, 22, CLR_MUTED,
                      &lv_font_montserrat_20, LV_TEXT_ALIGN_RIGHT);
   lv_label_set_text(g_weight, "-- g");
-  g_liveCap = flabel(c, CW - 14 - 110 - 8 - 60, TOP_H - 14 - 28, 60, 18, CLR_MUTED, f16(),
+  g_liveCap = flabel(c, CW - 14 - 110 - 8 - 60, ROW_Y + 16, 60, 18, CLR_MUTED, f16(),
                      LV_TEXT_ALIGN_RIGHT);
   lv_obj_set_style_text_opa(g_liveCap, LV_OPA_70, 0);
   lv_label_set_text(g_liveCap, T(ST_LIVE));

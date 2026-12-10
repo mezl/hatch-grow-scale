@@ -1,10 +1,12 @@
 # Hatch Grow — Home Assistant + ESP32 baby scale
 
+**English** · [繁體中文](README.zh-TW.md)
+
 Get your baby's **weight** from the **Hatch Baby Grow** smart changing pad + scale into
 Home Assistant — two independent ways, plus a standalone touchscreen and a BLE "virtual
 scale" relay.
 
-> ⚠️ **Reverse-engineered.** Targets the **discontinued Hatch Baby Grow**
+> ⚠️ **Reverse-engineered.** Targets the **Hatch Baby Grow** smart changing pad
 > (model HBG1600). Old cloud API still live as of 2026‑11. Unrelated to the Hatch
 > **Rest/Restore** integrations (different cloud). Not affiliated with Hatch Baby, Inc.
 
@@ -17,7 +19,7 @@ commit — so it is what the panel shows, not a mockup. Walkthrough:
 
 | | |
 |---|---|
-| ![Scale tab](docs/img/tab-scale.png)<br>**Scale** — the big number is what **Record** will save (the motion-tolerant estimate), tare items on the right | ![Scale tab, Rail layout](docs/img/scale-rail.png)<br>**Rail** — the other Scale layout: Record up the side, where a thumb already is |
+| ![Scale tab](docs/img/tab-scale.png)<br>**Scale** — the big number is what **Record** will save (the motion-tolerant estimate); Record runs up the side, where a thumb already is, tare items along the bottom | ![Scale tab, Checklist layout](docs/img/scale-checklist.png)<br>**Checklist** — the other Scale layout, selectable on More: tare items as a 2×2 grid on the right |
 | ![Log tab](docs/img/tab-log.png)<br>**Log** — one tap per feed / diaper / sleep / pump / note, each straight to HA | ![Growth tab, Live](docs/img/tab-growth.png)<br>**Growth · Live** — the last 20 hours on the pad, forty half-hour buckets |
 | ![Growth tab, Months](docs/img/growth-months.png)<br>**Growth · Months** — from the growth record: one weight per day, 400 days | ![Weights tab](docs/img/tab-weights.png)<br>**Weights** — the weigh-in log, date-grouped, reconciled from HA on boot |
 | ![Today tab](docs/img/tab-today.png)<br>**Today** — counts and the running sleep timer | ![Tare tab](docs/img/tab-tare.png)<br>**Tare** — stored diaper / clothes / swaddle / mittens weights |
@@ -95,8 +97,8 @@ weight_g = (adc − tare) × 0.00855      # Hatch standard slope; per-unit 2-poi
   fills in the days that pre-date the device from the Hatch cloud.
 - **Tare items** — stored diaper / clothes / swaddle / mittens weights, subtracted
   from a weigh-in so a dressed baby still records bare weight. **Renameable on the
-  device**, with an on-screen **注音 keyboard** (大千 layout, 5401 characters,
-  47,872 words) as well as ABC — see [`docs/ESP_APP_UI.md`](docs/ESP_APP_UI.md#renaming-an-item).
+  device**, with ABC and a 注音 keyboard — the 注音 keyboard is described in the
+  [繁體中文 README](README.zh-TW.md#注音鍵盤).
 - **Wi-Fi + MQTT auto-discovery** → HA gets a *Hatch Grow Scale (BLE)* device:
   `Weight`, `Settled weight` (the motion-tolerant estimate + quality attributes),
   `Last recorded`, `Stable`, the weigh-in log, per-activity timestamps, and

@@ -46,19 +46,21 @@ right now are both on screen. Three actions:
   weight, feed, tap **End feed** to capture the end weight; the difference is the
   **intake**, logged to HA (`hatch_grow/intake`) and counted as a feed.
 
-The chips on the right are the **tare items** (see the Tare tab): each checked
-item's stored weight is subtracted from the recorded weight, so a baby weighed in
-a diaper and clothes still records bare weight.
+This is **Rail**, the default layout: **Record** is a tall button up the
+right-hand side — where a thumb already is when the other hand is on the baby —
+with Weigh-Feed-Weigh under it, and Tare in the card's bottom-left, diagonally
+opposite. The chips along the bottom are the **tare items** (see the Tare tab):
+each selected item's stored weight is subtracted from the recorded weight, so a
+baby weighed in a diaper and clothes still records bare weight.
 
-#### Rail — the other Scale layout
+#### Checklist — the other Scale layout
 
-![Scale tab, Rail layout](img/scale-rail.png)
+![Scale tab, Checklist layout](img/scale-checklist.png)
 
-*More → General → Scale layout* switches between **Checklist** (above) and
-**Rail**: the same tab with **Record** as a tall button up the right-hand side —
-where a thumb already is when the other hand is on the baby — Weigh-Feed-Weigh
-under it, and the tare items on one row along the bottom. Both layouts are
-rendered by the test suite, so neither can regress unnoticed.
+*More → General → Scale layout* switches between **Rail** (above) and
+**Checklist**: the same tab with the tare items as a 2×2 grid of ticked chips on
+the right, and Record and Weigh-Feed-Weigh as a row along the bottom. Both
+layouts are rendered by the test suite, so neither can regress unnoticed.
 
 ### Log — activity tracking
 
@@ -303,9 +305,15 @@ for n in scale log growth weights today tare more; do
   cp firmware/sim/out/${n}@2x.png docs/img/tab-${n}.png
 done
 # the three docs images that are not a plain tab render come from the goldens
-for g in scale_rail:scale-rail growth_months:growth-months rec_confirm:rec-confirm \
+for g in scale_checklist:scale-checklist growth_months:growth-months rec_confirm:rec-confirm \
          rename_zy:rename-zhuyin rename:rename-abc; do
   convert firmware/sim/golden/${g%%:*}.png -filter point -resize 200% docs/img/${g##*:}.png
+done
+# README.zh-TW.md shows the Traditional Chinese UI, from the _zh goldens
+for g in scale_zh:scale log_zh:log growth_zh:growth growth_months_zh:growth-months \
+         weights_zh:weights today_zh:today tare_zh:tare more_zh:more \
+         rec_confirm_zh:rec-confirm rename_zh:rename-zhuyin; do
+  convert firmware/sim/golden/${g%%:*}.png -filter point -resize 200% docs/img/zh/${g##*:}.png
 done
 ```
 

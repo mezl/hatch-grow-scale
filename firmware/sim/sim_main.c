@@ -139,6 +139,35 @@ static void seed_live(void) {
     } }
 }
 
+// A divider must not run through a control. The golden test cannot catch that:
+// it pins whatever was rendered, and Rail's Tare button sat across its card's
+// rule for months, pinned. Rule = a visible, childless object 1 px thick; it is
+// checked against its tappable siblings (overlays such as sheets are not siblings
+// of a tab's rules, so they never trip it). Returns the number of crossings.
+static int rules_cross_controls(lv_obj_t *parent) {
+  int bad = 0;
+  const uint32_t n = lv_obj_get_child_cnt(parent);
+  for (uint32_t i = 0; i < n; i++) {
+    lv_obj_t *r = lv_obj_get_child(parent, i);
+    bad += rules_cross_controls(r);
+    if (lv_obj_has_flag(r, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_child_cnt(r)) continue;
+    lv_area_t ra; lv_obj_get_coords(r, &ra);
+    if (lv_area_get_height(&ra) != 1 && lv_area_get_width(&ra) != 1) continue;
+    for (uint32_t j = 0; j < n; j++) {
+      lv_obj_t *c = lv_obj_get_child(parent, j);
+      if (c == r || lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)
+          || !lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) continue;
+      lv_area_t ca; lv_obj_get_coords(c, &ca);
+      if (ra.x1 <= ca.x2 && ca.x1 <= ra.x2 && ra.y1 <= ca.y2 && ca.y1 <= ra.y2) {
+        fprintf(stderr, "FAIL: a divider at (%d,%d)-(%d,%d) runs through a control at "
+                "(%d,%d)-(%d,%d)\n", ra.x1, ra.y1, ra.x2, ra.y2, ca.x1, ca.y1, ca.x2, ca.y2);
+        bad++;
+      }
+    }
+  }
+  return bad;
+}
+
 int main(int argc, char **argv) {
   const char *dir = argc > 1 ? argv[1] : ".";
   // UI8_TABS=<mask> renders with only those tabs built, so the hidden-tab
@@ -146,10 +175,10 @@ int main(int argc, char **argv) {
   // UI8_TAB_BIT(); e.g. 105 = Scale|Weights|Tare|More.
   { const char *tb = getenv("UI8_TABS");
     if (tb) ui8_set_tabs((unsigned)strtoul(tb, NULL, 0)); }
-  // UI8_LAYOUT=rail renders the Scale tab's alternative arrangement. Must be set
-  // before ui8_build: the tab is laid out once, at build time.
+  // UI8_LAYOUT=checklist renders the Scale tab's other arrangement (Rail is the
+  // default, as on the device). Set before ui8_build: laid out once, at build time.
   { const char *ly = getenv("UI8_LAYOUT");
-    if (ly && (ly[0] == 'r' || ly[0] == '1')) ui8_set_layout(UI8_LAYOUT_RAIL); }
+    if (ly) ui8_set_layout((ly[0] == 'c' || ly[0] == '0') ? UI8_LAYOUT_CHECKLIST : UI8_LAYOUT_RAIL); }
   // UI8_LANG=zh renders the Traditional Chinese UI (font coverage check).
   { const char *l = getenv("UI8_LANG");
     if (l && l[0] == 'z') ui8_set_lang(UI8_LANG_ZH_TW); }
@@ -491,6 +520,7 @@ int main(int argc, char **argv) {
   const int scrollPx = getenv("UI8_SCROLL") ? atoi(getenv("UI8_SCROLL")) : 0;
 
   pump(400);
+  if (rules_cross_controls(lv_scr_act())) return 3;
   const char *names[] = {"scale", "log", "growth", "weights", "today", "tare", "more"};
   for (unsigned i = 0; i < 7; i++) {
     ui8_show_tab(i); pump(200);
