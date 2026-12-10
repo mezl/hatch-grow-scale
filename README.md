@@ -1,4 +1,7 @@
-# Hatch Grow — Home Assistant + ESP32 baby scale
+# Hatch Grow Scale
+
+Weigh a squirming baby on the Hatch Baby Grow — on a touchscreen beside the pad,
+and in Home Assistant.
 
 **English** · [繁體中文](README.zh-TW.md)
 

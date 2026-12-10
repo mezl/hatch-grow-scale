@@ -1,4 +1,6 @@
-# Hatch Grow — Home Assistant + ESP32 寶寶體重秤
+# Hatch Grow Scale
+
+寶寶亂動也量得準：Hatch Baby Grow 的體重，顯示在尿布台旁的觸控螢幕上，也送進 Home Assistant。
 
 [English](README.md) · **繁體中文**
 
